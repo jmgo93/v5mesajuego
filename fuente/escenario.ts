@@ -1,20 +1,24 @@
+import { deDia } from './plazos';
 import type { Ficha, Mesa } from './tipos';
 import { crearMapa, crearVisor, hoja } from './visor';
+import { botonVoz, textoVoz } from './narrador';
+import { cartelVoto } from './juntos';
 import { h, hora, ic, poner } from './util';
 export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const fechaLarga = (f: string): string => { const d = new Date(f + 'T12:00'); return isNaN(+d) ? f : `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
 export const alAlba = (min: number, alba: number): number => ((alba - min) % 1440 + 1440) % 1440;
-export const carteles = (r: Mesa['reloj']): HTMLElement => { const q = alAlba(r.min, r.alba); return h('div', { class: 'relojito' + (q <= 120 ? ' alba' : '') }, h('b', null, hora(r.min)), h('span', null, fechaLarga(r.fecha)), q < 720 ? h('span', null, ic('sol', 16), `Amanece en ${Math.floor(q / 60)} h ${q % 60} min`) : h('span', null, ic('sol', 16), 'Es de día')); };
-export interface Escenario { poner(m: Mesa): void }
+export const carteles = (r: Mesa['reloj']): HTMLElement => { const q = alAlba(r.min, r.alba); return h('div', { class: 'relojito' + (q <= 120 ? ' alba' : '') }, h('b', null, hora(r.min)), h('span', null, fechaLarga(r.fecha)), !deDia(r) ? h('span', null, ic('sol', 16), `Amanece en ${Math.floor(q / 60)} h ${q % 60} min`) : h('span', null, ic('sol', 16), 'Es de día')); };
+export interface Escenario { poner(m: Mesa): void; marca(i: number): void }
 // Lo que ve la mesa. En la pantalla grande sigue la vista del director; en el móvil cada jugador puede ampliar.
 export const crearEscenario = (el: HTMLElement, op: { interactivo: boolean; mueve(f: Ficha): boolean; alMover(id: string, x: number, y: number, fin: boolean): void }): Escenario => {
-  let sig = '', mapa: ReturnType<typeof crearMapa> | null = null, vista = ''; const cuerpo = h('div.escena'), rel = h('div.esq'); el.append(cuerpo, rel);
-  return { poner: m => {
+  let sig = '', mapa: ReturnType<typeof crearMapa> | null = null, vista = '', leido: ReturnType<typeof textoVoz> | null = null; const cuerpo = h('div.escena'), rel = h('div.esq'), vot = h('div.votocapa'); el.append(cuerpo, rel, vot); let sv = '';
+  return { marca: i => leido?.marca(i), poner: m => {
+    const jv = JSON.stringify(m.voto); if (jv !== sv && !op.interactivo) { sv = jv; const c = cartelVoto(m.voto); vot.classList.toggle('si', !!c); poner(vot, c); }
     poner(rel, m.reloj.ver && m.esc.k !== 'negro' ? carteles(m.reloj) : null); const e = m.esc; const ay = e.k === 'ayuda' ? m.ayudas.find(a => a.id === e.id) : null; const s = JSON.stringify(e) + (ay ? ay.html.length : '') + (e.k === 'mapa' ? String(!!m.mapa) : '');
     if (s !== sig) {
-      sig = s; mapa = null; vista = ''; cuerpo.className = 'escena e-' + e.k; const pon = (...x: Node[]): void => cuerpo.replaceChildren(...x);
+      sig = s; mapa = null; vista = ''; leido = e.k === 'texto' ? textoVoz(e.txt) : null; cuerpo.className = 'escena e-' + e.k; const pon = (...x: Node[]): void => cuerpo.replaceChildren(...x);
       if (e.k === 'negro') pon(); else if (e.k === 'portada') pon(h('div.portada', null, h('div.gran', { html: GRANADA }), h('h1', null, 'La granada incompleta'), h('p', null, 'Granada, 2027')));
-      else if (e.k === 'texto') pon(...(e.foto ? [h('img.fondo2', { src: e.foto, alt: '' })] : []), h('div.lect', null, e.foto ? h('img.arcog', { src: e.foto, alt: '' }) : '', h('div', null, h('h2', null, e.t), ...e.txt.split('\n').map(p => h('p', null, p)))));
+      else if (e.k === 'texto') pon(...(e.foto ? [h('img.fondo2', { src: e.foto, alt: '' })] : []), h('div.lect', null, e.foto ? h('img.arcog', { src: e.foto, alt: '' }) : '', h('div', null, h('h2', null, e.t), leido!.el, op.interactivo && e.voz ? botonVoz(e.id ?? e.t, e.txt, e.voz, i => leido?.marca(i), 'Escuchar en mi móvil', 'claro') : '')));
       else if (e.k === 'retrato') pon(h('div.retg', null, h('img', { src: e.img, alt: '' }), h('div', null, h('h2', null, e.n), h('p', null, e.rol))));
       else if (e.k === 'imagen') { const im = h('img', { src: e.src, alt: e.t }); const v = crearVisor(1600, 900, op.interactivo); im.onload = () => v.tam(im.naturalWidth, im.naturalHeight); v.capa.append(im); im.className = 'fondo'; pon(v.el, h('div.pieimg', null, e.t)); }
       else if (e.k === 'ayuda') { if (ay) { const v = crearVisor(794, 1122, op.interactivo); v.capa.append(hoja(ay.html)); pon(v.el); } else pon(h('p.vacio', null, 'Preparando el documento')); }

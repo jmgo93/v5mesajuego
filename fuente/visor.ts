@@ -26,9 +26,9 @@ export const crearVisor = (w: number, alto: number, mover = true, llenar = false
   new ResizeObserver(pinta).observe(el);
   const vis: Visor = { el, capa, vista: () => v, k: () => base() * v.k, tam: (a, b) => { W = a; H = b; pinta(); }, ir: (n, suave) => { auto = !n; v = n ?? { x: .5, y: .5, k: 1 }; capa.classList.toggle('suave', !!suave); pinta(); } }; return vis;
 };
-export interface OpMapa { mueve(f: Ficha): boolean; alMover(id: string, x: number, y: number, fin: boolean): void; alTocar?(f: Ficha, e: HTMLElement): void; alPin?(p: Pin): void; pinVisible?(id: string): boolean }
+export interface OpMapa { mueve(f: Ficha): boolean; alMover(id: string, x: number, y: number, fin: boolean): void; alTocar?(f: Ficha, e: HTMLElement): void; alPin?(p: Pin): void; sobre?: HTMLElement; pinVisible?(id: string): boolean }
 export const crearMapa = (op: OpMapa, interactivo = true): Visor & { poner(m: MapaPub): void } => {
-  const vis = crearVisor(100, 100, interactivo, true); let act = '', m: MapaPub | null = null; const img = h('img.fondo', { alt: '', draggable: 'false' }), fs = h('div.fichas'), cr = h('div.credito'); vis.capa.append(img, fs); vis.el.append(cr); const els = new Map<string, HTMLElement>(); const tirando = new Set<string>();
+  const vis = crearVisor(100, 100, interactivo, true); let act = '', m: MapaPub | null = null; const img = h('img.fondo', { alt: '', draggable: 'false' }), fs = h('div.fichas'), cr = h('div.credito'); vis.capa.append(img, ...(op.sobre ? [op.sobre] : []), fs); vis.el.append(cr); const els = new Map<string, HTMLElement>(); const tirando = new Set<string>();
   const nueva = (f: Ficha): HTMLElement => {
     const e = h('button.ficha', { type: 'button', 'data-id': f.id }); let ini: { x: number; y: number; fx: number; fy: number; mov: boolean } | null = null; const act_ = (): Ficha | undefined => m?.fichas.find(x => x.id === f.id);
     e.addEventListener('pointerdown', ev => { const a = act_(); if (!a) return; ev.stopPropagation(); e.setPointerCapture(ev.pointerId); ini = { x: ev.clientX, y: ev.clientY, fx: a.x, fy: a.y, mov: false }; });
@@ -39,7 +39,7 @@ export const crearMapa = (op: OpMapa, interactivo = true): Visor & { poner(m: Ma
     e.addEventListener('keydown', ev => { const a = act_(); const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[ev.key]; if (a && d && op.mueve(a)) { ev.preventDefault(); ev.stopPropagation(); op.alMover(a.id, lim(a.x + d[0]! * .01, 0, 1), lim(a.y + d[1]! * .01, 0, 1), true); } if ((ev.key === 'Enter' || ev.key === ' ') && a) { ev.preventDefault(); op.alTocar?.(a, e); } }); return e;
   };
   return Object.assign(vis, { poner: (n: MapaPub): void => {
-    m = n; if (act !== n.id + n.src.length) { act = n.id + n.src.length; img.src = n.src; vis.tam(n.w, n.h); vis.ir(null); els.clear(); fs.replaceChildren(); } cr.textContent = n.credito;
+    m = n; if (act === n.id && img.getAttribute('src') !== n.src) { if (n.src) img.src = n.src; else img.removeAttribute('src'); } if (act !== n.id) { act = n.id; if (n.src) img.src = n.src; else img.removeAttribute('src'); vis.tam(n.w, n.h); vis.ir(null); els.clear(); fs.replaceChildren(); } cr.textContent = n.credito;
     fs.querySelectorAll('.pin').forEach(p => p.remove());
     for (const p of n.pines) fs.prepend(h('button', { class: 'pin' + (op.pinVisible && !op.pinVisible(p.id) ? ' velado' : ''), type: 'button', style: `left:${p.x * 100}%;top:${p.y * 100}%`, onclick: () => op.alPin?.(p), tabindex: op.alPin ? '0' : '-1' }, h('i'), h('span', null, p.n)));
     for (const [id, e] of els) if (!n.fichas.some(f => f.id === id)) { e.remove(); els.delete(id); }

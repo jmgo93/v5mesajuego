@@ -1,6 +1,6 @@
 // Música propia y ambiente generado en el navegador, sin archivos de terceros
-let ctx: AudioContext | null = null; const nodos = new Map<string, { g: GainNode; fin(): void }>();
-export const activar = async (): Promise<boolean> => { ctx ??= new AudioContext(); if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); return ctx.state === 'running'; };
+let ctx: AudioContext | null = null, maestro: GainNode | null = null, bajo = false, volR = 1; const nodos = new Map<string, { g: GainNode; fin(): void }>();
+export const activar = async (): Promise<boolean> => { if (!ctx) { ctx = new AudioContext(); maestro = ctx.createGain(); maestro.gain.value = bajo ? .3 : 1; maestro.connect(ctx.destination); } if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]); return ctx.state === 'running'; };
 const ruido = (c: AudioContext, marron = false): AudioBufferSourceNode => { const b = c.createBuffer(2, c.sampleRate * 6, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = marron ? (l + .02 * w) / 1.02 : w; d[i] = marron ? l * 3.2 : w; } const n = 4000; for (let i = 0; i < n; i++) d[i] = d[i]! * (i / n) + d[d.length - n + i]! * (1 - i / n); } const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = 6 - 4000 / c.sampleRate; s.start(); return s; };
 const filtro = (c: AudioContext, t: BiquadFilterType, f: number, q = .7): BiquadFilterNode => { const n = c.createBiquadFilter(); n.type = t; n.frequency.value = f; n.Q.value = q; return n; };
 const lfo = (c: AudioContext, a: AudioParam, hz: number, amp: number): OscillatorNode => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.value = amp; o.connect(g).connect(a); o.start(); return o; };
@@ -19,7 +19,9 @@ export const AMBIENTES: Record<string, { n: string; ic: string; f: Fab }> = {
 };
 export const ambiente = async (m: Record<string, number>): Promise<void> => {
   const hay = Object.values(m).some(x => x > 0); if (!hay && !nodos.size) return; await activar(); const c = ctx!;
-  for (const [k, a] of Object.entries(AMBIENTES)) { const v = m[k] ?? 0; let n = nodos.get(k); if (v > 0 && !n) { const g = c.createGain(); g.gain.value = 0; g.connect(c.destination); n = { g, fin: a.f(c, g) }; nodos.set(k, n); } if (!n) continue; n.g.gain.setTargetAtTime(v * v, c.currentTime, .5); if (!v) { const x = n; nodos.delete(k); setTimeout(() => { x.fin(); x.g.disconnect(); }, 2200); } }
+  for (const [k, a] of Object.entries(AMBIENTES)) { const v = m[k] ?? 0; let n = nodos.get(k); if (v > 0 && !n) { const g = c.createGain(); g.gain.value = 0; g.connect(maestro!); n = { g, fin: a.f(c, g) }; nodos.set(k, n); } if (!n) continue; n.g.gain.setTargetAtTime(v * v, c.currentTime, .5); if (!v) { const x = n; nodos.delete(k); setTimeout(() => { x.fin(); x.g.disconnect(); }, 2200); } }
 };
 export const reproductor = new Audio(); reproductor.preload = 'auto';
 let sube = 0; export const fundir = (a: number, ms = 1500): Promise<void> => new Promise(ok => { clearInterval(sube); const v0 = reproductor.volume, t0 = performance.now(); sube = window.setInterval(() => { const p = Math.min(1, (performance.now() - t0) / ms); reproductor.volume = v0 + (a - v0) * p; if (p === 1) { clearInterval(sube); ok(); } }, 40); });
+// Baja la música y el ambiente mientras alguien habla
+export const atenuar = (si: boolean): void => { if (si === bajo) return; bajo = si; if (ctx && maestro) maestro.gain.setTargetAtTime(si ? .3 : 1, ctx.currentTime, .35); if (si) { volR = reproductor.volume; if (!reproductor.paused) void fundir(volR * .3, 500); } else if (!reproductor.paused) void fundir(volR, 900); };
