@@ -1,0 +1,20 @@
+{
+  "name": "granada-incompleta-mesa",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "construir": "tsc -p . && node construir.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "cannon-es": "^0.20.0",
+    "peerjs": "^1.5.5",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "@types/three": "^0.188.0"
+  }
+}
