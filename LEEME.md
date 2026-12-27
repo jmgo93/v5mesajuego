@@ -21,6 +21,17 @@ La aplicación pregunta una vez a quien no la tiene instalada. Si responde *Ahor
 
 Tras la primera visita se abre sin conexión. La portada recuerda la última mesa en la que entraste.
 
+## En la televisión
+
+- Abre la dirección de la aplicación en el navegador de la tele, sin nada detrás, y escribe el código de la sala. Está en *Sala*, en el dispositivo del director. La próxima vez lo recuerda.
+- Pulsa OK en el botón rojo para tener pantalla completa y sonido.
+- Las teles usan una versión ligera, sin dados 3D: muestra el resultado de la tirada. Se elige sola.
+- Comprobada con los motores Chromium 78, 79 y 88. En teles anteriores a 2020 puede no funcionar.
+- Si la tele no puede reproducir la voz, suena en el dispositivo del director y te avisa. También puedes elegirlo tú en *Escena → La voz suena en*.
+- La aplicación mantiene en marcha un vídeo casi invisible para que la tele no ponga el salvapantallas.
+- Mientras conecta, la tele dice en qué paso está. La primera vez puede tardar hasta medio minuto.
+- Al pie de la portada, *Conexión directa: no* significa que esa tele no puede unirse. Conecta un ordenador por HDMI o duplica en ella la pantalla del móvil.
+
 ## Compartir y manuales
 
 - **Compartir** está en la portada, en *Sala* y en la ficha del jugador. Si el dispositivo no tiene menú de compartir, enseña un código QR y el enlace.
@@ -34,6 +45,22 @@ Tras la primera visita se abre sin conexión. La portada recuerda la última mes
 - En *Ahora → Improvisar* hay catorce tablas de un dado de diez.
 - Cada ficha del reparto tiene *Su voz*: frases grabadas que puedes oír o decir en la mesa.
 - Si ya tenías una partida, Iván y Noa aparecen apartados en *Reparto*. *Dejar solo los elegidos* aparta a los personajes que nadie lleva.
+
+## Jugar con una IA que dirige
+
+No hace falta clave ni director. El dispositivo del jugador hace de mesa.
+
+1. En la portada, elige *Jugar con una IA* y después tu personaje.
+2. Abre una conversación en ChatGPT, Claude u otra IA que admita archivos. Adjunta `Modulo_para_IA.md`, versión 4.1 o posterior, y envía el texto de *Copiar mensaje de arranque*. No leas el módulo: cuenta toda la historia. Quien tenga la clave puede descargarlo en *Dirigir*.
+3. La IA termina sus respuestas con una línea como `[[CODIGO-0000; RELOJ 22:10]]`. Copia la respuesta entera y pulsa *Pegar respuesta* en la pestaña *IA*. También puedes escribir un código a mano.
+4. Aparece lo que toca: la escena con su voz, un retrato, un plano, un papel o los dados. Si hay varias cosas, las siguientes esperan en el botón *Ver ahora*.
+5. Escribe qué haces y pulsa *Copiar para la IA*. Lleva también tus tiradas, la hora y tu ficha.
+
+La tele y otros móviles entran con el código de la sala, que está al final de la pestaña *IA*. La partida se guarda en el dispositivo que la abrió y no se copia en los demás.
+
+Las piezas van en `datos/codigos.json`, cada una cifrada con su propio código. Sirve para no ver nada por accidente. Quien se empeñe en forzar los códigos con un programa puede conseguirlo.
+
+La aplicación no se conecta con la IA. Todo pasa por copiar y pegar.
 
 ## Primera sesión
 
